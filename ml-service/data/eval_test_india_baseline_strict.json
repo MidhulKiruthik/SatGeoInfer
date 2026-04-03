@@ -1,0 +1,72 @@
+{
+  "num_predictions": 90,
+  "mean_error_km": 523.5331477404383,
+  "median_error_km": 119.03612610967656,
+  "p75_error_km": 1005.7489123898198,
+  "p90_error_km": 1487.7554775340125,
+  "p95_error_km": 1760.9450594151187,
+  "acc@25km": 0.35555555555555557,
+  "acc@50km": 0.37777777777777777,
+  "acc@100km": 0.4777777777777778,
+  "acc@200km": 0.5222222222222223,
+  "acc@500km": 0.6111111111111112,
+  "acc@1000km": 0.7444444444444445,
+  "confidence_accuracy": {
+    "acc@low": 0.4777777777777778
+  },
+  "confidence_distribution": {
+    "low": 90
+  },
+  "scene_metrics": {
+    "tower": {
+      "count": 7,
+      "mean_error_km": 655.2511544747811,
+      "median_error_km": 495.66653785536033
+    },
+    "ground_transportation_station": {
+      "count": 10,
+      "mean_error_km": 701.3297151508508,
+      "median_error_km": 588.3523812486643
+    },
+    "wind_farm": {
+      "count": 35,
+      "mean_error_km": 98.59823179984161,
+      "median_error_km": 10.943150005731953
+    }
+  },
+  "terrain_metrics": {
+    "rural_agri": {
+      "count": 59,
+      "mean_error_km": 394.061598887405,
+      "median_error_km": 73.56585024268651
+    },
+    "coastal": {
+      "count": 28,
+      "mean_error_km": 721.1854877675161,
+      "median_error_km": 562.9630646192638
+    },
+    "urban": {
+      "count": 3,
+      "mean_error_km": 1225.0517682640304,
+      "median_error_km": 1269.042251153448
+    }
+  },
+  "region_metrics": {
+    "Central India": {
+      "count": 73,
+      "mean_error_km": 488.41587100325984,
+      "median_error_km": 78.60790484374475
+    },
+    "West India": {
+      "count": 17,
+      "mean_error_km": 674.3308654942048,
+      "median_error_km": 513.4068868030848
+    }
+  },
+  "calibration": {
+    "ece_50km": 0.08317961678121896,
+    "ece_100km": 0.14171317074314754,
+    "brier_50km": 0.22522861191386814,
+    "brier_100km": 0.25249121286067966
+  }
+}

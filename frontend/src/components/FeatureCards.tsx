@@ -9,7 +9,7 @@ const features = [
       </svg>
     ),
     title: 'Precision Geolocation',
-    description: 'Extract accurate geographic coordinates from satellite imagery using advanced AI models.',
+    description: 'Extract coordinates from satellite imagery using retrieval and geographic clustering.',
     gradient: 'from-neon-purple to-neon-blue'
   },
   {
@@ -19,7 +19,7 @@ const features = [
       </svg>
     ),
     title: 'Real-time Processing',
-    description: 'Get instant results with our optimized inference pipeline and vector search engine.',
+    description: 'Get fast results with a compact backend pipeline and local fallbacks.',
     gradient: 'from-neon-blue to-neon-cyan'
   },
   {
@@ -29,7 +29,7 @@ const features = [
       </svg>
     ),
     title: 'Scene Analysis',
-    description: 'Identify terrain types and land cover with detailed scene classification.',
+    description: 'Identify terrain types and land cover for smarter retrieval routing.',
     gradient: 'from-neon-cyan to-neon-green'
   },
   {
@@ -59,7 +59,7 @@ const features = [
       </svg>
     ),
     title: 'Secure & Private',
-    description: 'Your images are processed securely without storing any data.',
+    description: 'Your images are processed locally with no cloud storage requirement.',
     gradient: 'from-neon-blue to-neon-purple'
   }
 ];

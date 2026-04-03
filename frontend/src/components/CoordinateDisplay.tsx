@@ -103,7 +103,7 @@ const CoordinateDisplay: React.FC<CoordinateDisplayProps> = ({ coordinates, isLo
 
             {coordinates && !isLoading && (
               <div className="space-y-6">
-                {(coordinates.country || coordinates.region || coordinates.city || coordinates.continent) && (
+                  {(coordinates.country || coordinates.region || coordinates.city || coordinates.continent) && (
                   <motion.div
                     initial={{ opacity: 0, y: -10 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -208,6 +208,17 @@ const CoordinateDisplay: React.FC<CoordinateDisplayProps> = ({ coordinates, isLo
                     <p className="text-xs text-gray-500 mt-2">
                       Confidence radius: ±{Math.round(coordinates.radiusKm)} km
                     </p>
+                  )}
+                  {(coordinates.terrain || coordinates.coverageCell) && (
+                    <p className="text-xs text-gray-500 mt-2">
+                      Terrain: {coordinates.terrain || 'unknown'}
+                      {coordinates.terrainConfidence !== undefined ? ` (${Math.round(coordinates.terrainConfidence * 100)}%)` : ''}
+                      {coordinates.coverageCell ? ` | Cell: ${coordinates.coverageCell}` : ''}
+                      {coordinates.coverageCount !== undefined ? ` | Images: ${coordinates.coverageCount}` : ''}
+                    </p>
+                  )}
+                  {coordinates.coverageWarning && (
+                    <p className="text-xs text-amber-300 mt-2">Sparse index coverage near prediction; uncertainty increased.</p>
                   )}
                 </motion.div>
 

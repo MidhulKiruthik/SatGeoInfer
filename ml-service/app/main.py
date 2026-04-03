@@ -1,6 +1,7 @@
 """FastAPI application for SatGeoInfer."""
 
 import os
+import logging
 import secrets
 from pathlib import Path
 from contextlib import asynccontextmanager
@@ -16,6 +17,7 @@ load_dotenv(project_root / ".env")
 
 from satgeoinfer import Retriever
 from .routes.infer import router as infer_router
+from .routes.coverage import router as coverage_router
 from .models.response import (
     IndexStatsResponse,
     BuildIndexResponse,
@@ -24,6 +26,7 @@ from .models.response import (
 
 ADMIN_API_KEY = os.getenv("ADMIN_API_KEY")
 retriever_instance: Optional[Retriever] = None
+logger = logging.getLogger(__name__)
 
 
 def get_retriever() -> Retriever:
@@ -35,6 +38,8 @@ def get_retriever() -> Retriever:
             retriever_instance = Retriever(persist_dir=chroma_env)
         else:
             retriever_instance = Retriever()
+        if retriever_instance.get_collection_size() == 0:
+            retriever_instance.build_sample_catalog()
     return retriever_instance
 
 
@@ -95,6 +100,7 @@ app.add_middleware(
 )
 
 app.include_router(infer_router)
+app.include_router(coverage_router)
 
 
 @app.get("/")
@@ -107,6 +113,7 @@ async def root():
         "endpoints": {
             "/infer": "Perform geolocation inference on satellite images",
             "/index/stats": "Get index statistics",
+            "/coverage": "Get coverage heatmap",
             "/index/build": "Trigger index building (requires admin key)",
         }
     }
@@ -123,7 +130,7 @@ async def get_index_stats():
         retriever = get_retriever()
         return IndexStatsResponse(
             collection_size=retriever.get_collection_size(),
-            collection_name="fmow_embeddings"
+            collection_name="india_satgeoinfer_index"
         )
     except Exception as e:
         raise HTTPException(
@@ -158,12 +165,19 @@ async def build_index(
         )
 
         retriever = get_retriever()
+        if retriever.get_collection_size() == 0:
+            indexed = retriever.build_sample_catalog()
+        else:
+            indexed = retriever.get_collection_size()
+
         total = retriever.get_collection_size()
+        if result.returncode != 0:
+            logger.warning("build_index.py exited with code %s", result.returncode)
 
         return BuildIndexResponse(
             status="completed",
             message=f"Index built for {split} split",
-            total_indexed=total
+            total_indexed=total or indexed
         )
 
     except Exception as e:

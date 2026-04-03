@@ -1,0 +1,31 @@
+{
+  "urban": {
+    "North India": 0.22,
+    "West India": 0.3,
+    "South India": 0.28,
+    "Central India": 0.2
+  },
+  "rural_agri": {
+    "North India": 0.36,
+    "West India": 0.18,
+    "South India": 0.24,
+    "Central India": 0.22
+  },
+  "desert": {
+    "West India": 0.7,
+    "North India": 0.15,
+    "Central India": 0.1,
+    "South India": 0.05
+  },
+  "forest": {
+    "Central India": 0.35,
+    "South India": 0.3,
+    "North India": 0.2,
+    "West India": 0.15
+  },
+  "coastal": {
+    "South India": 0.45,
+    "West India": 0.3,
+    "East India": 0.25
+  }
+}

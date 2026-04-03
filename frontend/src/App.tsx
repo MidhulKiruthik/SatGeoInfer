@@ -7,7 +7,8 @@ import GlobePage from './pages/GlobePage';
 import FeatureCards from './components/FeatureCards';
 import StatsSection from './components/StatsSection';
 import HowItWorks from './components/HowItWorks';
-import { inferLocation } from './services/api';
+import CoverageMap from './components/CoverageMap';
+import { inferLocation, getCoverage, getIndexStats, getHealthStatus } from './services/api';
 import type { Coordinates } from './types';
 
 function App() {
@@ -19,10 +20,28 @@ function App() {
   const [globeCoords, setGlobeCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showDemoMode, setShowDemoMode] = useState(false);
+  const [backendHealthy, setBackendHealthy] = useState(false);
+  const [indexSize, setIndexSize] = useState<number | null>(null);
+  const [coverageSize, setCoverageSize] = useState<number | null>(null);
+  const [coverageMap, setCoverageMap] = useState<Record<string, number>>({});
 
   useEffect(() => {
     const timer = setTimeout(() => setShowDemoMode(true), 3000);
     return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([getHealthStatus(), getIndexStats(), getCoverage()]).then(([health, stats, coverage]) => {
+      if (!active) return;
+      setBackendHealthy(health.healthy);
+      setIndexSize(stats?.collectionSize ?? null);
+      setCoverageSize(coverage?.total_images ?? null);
+      setCoverageMap(coverage?.coverage_map ?? {});
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const scrollToUpload = useCallback(() => {
@@ -113,7 +132,7 @@ function App() {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
                   </svg>
                 </div>
-                <span className="text-lg font-bold text-white tracking-tight">SatIntel</span>
+                <span className="text-lg font-bold text-white tracking-tight">SatGeoInfer</span>
               </div>
               
               <div className="hidden md:flex items-center gap-8">
@@ -184,6 +203,8 @@ function App() {
           <HowItWorks />
         </div>
 
+        <CoverageMap coverageMap={coverageMap} />
+
         <div ref={uploadRef}>
           <ImageUpload onUpload={handleUpload} isLoading={isLoading} />
         </div>
@@ -226,16 +247,16 @@ function App() {
                 <h4 className="text-white font-semibold mb-4">Technology</h4>
                 <ul className="space-y-2 text-gray-500 text-sm">
                   <li><span className="text-gray-600">RemoteCLIP</span></li>
-                  <li><span className="text-gray-600">ChromaDB</span></li>
-                  <li><span className="text-gray-600">fMoW Dataset</span></li>
+                  <li><span className="text-gray-600">FAISS / ChromaDB</span></li>
+                  <li><span className="text-gray-600">Sentinel-2 + fMoW</span></li>
                 </ul>
               </div>
             </div>
             
             <div className="pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4">
-              <p className="text-gray-600 text-sm">
-                © 2024 Satellite Intelligence System
-              </p>
+                <p className="text-gray-600 text-sm">
+                  © 2026 SatGeoInfer
+                </p>
               <div className="flex items-center gap-6">
                 <span className="flex items-center gap-2 text-xs text-gray-600">
                   <span className="w-2 h-2 rounded-full bg-neon-green animate-pulse" />
@@ -245,6 +266,14 @@ function App() {
             </div>
           </div>
         </footer>
+
+        <div className="fixed bottom-4 left-4 z-40 rounded-2xl border border-white/10 bg-black/60 px-4 py-3 backdrop-blur-md text-xs text-gray-300">
+          <div className="flex items-center gap-2">
+            <span className={`w-2 h-2 rounded-full ${backendHealthy ? 'bg-neon-green' : 'bg-red-400'}`} />
+            <span>{backendHealthy ? 'Backend ready' : 'Backend offline'}</span>
+          </div>
+          <div className="mt-1 text-gray-500">Index: {indexSize ?? 0} | Coverage: {coverageSize ?? 0}</div>
+        </div>
       </div>
     </div>
   );

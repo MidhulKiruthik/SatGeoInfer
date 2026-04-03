@@ -46,8 +46,7 @@ const Hero: React.FC<HeroProps> = ({ onScrollToUpload }) => {
           transition={{ delay: 0.4, duration: 0.6 }}
           className="text-lg md:text-xl text-gray-400 mb-10 max-w-2xl mx-auto leading-relaxed"
         >
-          Upload satellite imagery and instantly retrieve precise geographic coordinates 
-          with our advanced AI-powered geolocation engine.
+          Upload satellite imagery and retrieve India-focused coordinates with retrieval, clustering, and calibrated confidence.
         </motion.p>
 
         <motion.div 

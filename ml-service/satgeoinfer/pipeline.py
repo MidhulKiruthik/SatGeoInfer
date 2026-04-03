@@ -4,11 +4,24 @@ import os
 from typing import Optional
 from PIL import Image
 import torch
-from openai import OpenAI
+from typing import Any
+
+try:
+    from openai import OpenAI
+except Exception:  # pragma: no cover - optional dependency path
+    OpenAI = None
 
 from .embedder import Embedder
 from .retriever import Retriever
 from .confidence import geographic_inference
+from .satclip_embedder import SatCLIPEmbedder
+from .ensemble import fuse_embeddings
+from .terrain_classifier import TerrainClassifier
+from .terrain_index import TerrainIndex
+from .reranker import rerank_candidates
+from .coverage_map import CoverageMap
+from .india_classifier import IndiaClassifier
+import numpy as np
 
 
 class SatGeoInfer:
@@ -20,7 +33,8 @@ class SatGeoInfer:
         retriever: Optional[Retriever] = None,
         use_tta: bool = True,
         use_ensemble: bool = True,
-        use_multiscale: bool = False
+        use_multiscale: bool = False,
+        use_satclip: bool = True,
     ):
         """Initialize the inference pipeline.
         
@@ -34,6 +48,7 @@ class SatGeoInfer:
         self.use_tta = use_tta
         self.use_ensemble = use_ensemble
         self.use_multiscale = use_multiscale
+        self.use_satclip = use_satclip
         
         if embedder is None:
             self.embedder = Embedder(use_tta=use_tta, tta_augmentations=8)
@@ -44,13 +59,19 @@ class SatGeoInfer:
             self.retriever = Retriever(ensemble_strategy="rrf")
         else:
             self.retriever = retriever
+
+        self.satclip = SatCLIPEmbedder(embedding_dim=768)
+        self.india_classifier = IndiaClassifier()
+        self.terrain_classifier = TerrainClassifier()
+        self.terrain_index = TerrainIndex(self.retriever)
+        self.coverage_map = CoverageMap(self.retriever.get_coverage_map())
             
-        self._openai_client = None
+        self._openai_client: Any = None
 
     @property
-    def openai_client(self) -> Optional[OpenAI]:
+    def openai_client(self) -> Optional[Any]:
         """Lazy initialization of OpenRouter client."""
-        if self._openai_client is None:
+        if self._openai_client is None and OpenAI is not None:
             api_key = os.getenv("OPENROUTER_KEY")
             if api_key:
                 self._openai_client = OpenAI(
@@ -115,12 +136,51 @@ class SatGeoInfer:
         else:
             embedding = self.embedder.embed_image(image)
 
-        candidates = self.retriever.retrieve(
-            query_embedding=embedding,
-            top_k=100,
-            sim_threshold=0.65,
-            use_ensemble=effective_ensemble
+        terrain_pred = self.terrain_classifier.predict(image, embedding=embedding)
+        terrain = terrain_pred.terrain
+
+        india_pred = self.india_classifier.predict(image, embedding=embedding)
+        india_probability = india_pred.probability
+
+        satclip_embedding = self.satclip.embed_image(image) if self.use_satclip else None
+        fused_embedding = fuse_embeddings(embedding, satclip_embedding) if satclip_embedding else embedding
+
+        terrain_results = self.terrain_index.search(fused_embedding, terrain=terrain, k=30)
+        global_results = self.retriever.retrieve(
+            query_embedding=fused_embedding,
+            top_k=20,
+            sim_threshold=0.45,
+            use_ensemble=effective_ensemble,
         )
+        candidates = self._merge_candidates(terrain_results, global_results, k=50)
+
+        peak_similarity = max((float(c.get("similarity", 0.0)) for c in candidates), default=0.0)
+        if len(candidates) < 8 or peak_similarity < 0.5:
+            expanded = self.retriever.retrieve(
+                query_embedding=fused_embedding,
+                top_k=120,
+                sim_threshold=0.20,
+                use_ensemble=True,
+            )
+            candidates = self._merge_candidates(candidates, expanded, k=120)
+
+        candidates = rerank_candidates(candidates, terrain=terrain)
+
+        if india_probability < 0.12 and peak_similarity < 0.28 and len(candidates) < 6:
+            return {
+                "status": "outside_india",
+                "message": "Image appears to be outside India coverage.",
+                "india_probability": india_probability,
+            }
+
+        if len(candidates) < 3:
+            fallback = self.retriever.retrieve(
+                query_embedding=fused_embedding,
+                top_k=120,
+                sim_threshold=0.0,
+                use_ensemble=False,
+            )
+            candidates = rerank_candidates(self._merge_candidates(candidates, fallback, k=120), terrain=terrain)
 
         result = geographic_inference(candidates)
 
@@ -134,6 +194,15 @@ class SatGeoInfer:
                 "candidates_retrieved": len(candidates)
             }
 
+        coverage = self.coverage_map.get_penalty(result["centroid_lat"], result["centroid_lon"])
+        result["terrain"] = terrain
+        result["terrain_confidence"] = terrain_pred.confidence
+        result["india_probability"] = india_probability
+        result["coverage_warning"] = coverage.warning
+        result["coverage_cell"] = coverage.cell
+        result["coverage_count"] = coverage.n_images
+        result["confidence_score"] = max(0.0, float(result.get("confidence_score", 0.0)) * (1.0 - coverage.penalty))
+
         if explain:
             explanation = self._generate_explanation(result)
             result["explanation"] = explanation
@@ -146,6 +215,19 @@ class SatGeoInfer:
         }
         
         return result
+
+    def _merge_candidates(self, first: list[dict], second: list[dict], k: int = 50) -> list[dict]:
+        merged: list[dict] = []
+        seen = set()
+        for candidate in first + second:
+            image_id = candidate.get("image_id")
+            if not image_id or image_id in seen:
+                continue
+            seen.add(image_id)
+            merged.append(candidate)
+            if len(merged) >= k:
+                break
+        return merged
 
     def infer_with_confidence_bands(
         self,
@@ -163,7 +245,7 @@ class SatGeoInfer:
         """
         embedding = self.embedder.embed_with_tta(image)
         
-        results = {
+        results: dict[str, Optional[dict]] = {
             "high_confidence": None,
             "medium_confidence": None,
             "low_confidence": None,
@@ -228,7 +310,7 @@ class SatGeoInfer:
         return (
             f"Predicted location at {lat:.4f}, {lon:.4f} with {confidence.upper()} "
             f"confidence (score: {confidence_score:.2f}, radius ~{radius:.0f}km, "
-            f"{cluster_size} matching images).{scene_info}"
+            f"{cluster_size} matching images). Terrain: {result.get('terrain', 'unknown')}.{scene_info}"
         )
 
     def _build_explanation_prompt(self, result: dict) -> str:
@@ -250,18 +332,13 @@ Provide a strict 2-3 sentence summary."""
     def _apply_second_stage(
         self,
         image: Image.Image,
-        embedding: torch.Tensor,
+        embedding: list[float],
         initial_result: dict
     ) -> dict:
         """Apply second-stage clustering refinement.
         
         Re-queries with tighter geographic constraints around initial prediction.
         """
-        import numpy as np
-        
-        center_lat = initial_result.get("centroid_lat", 0)
-        center_lon = initial_result.get("centroid_lon", 0)
-        
         refined_candidates = self.retriever.retrieve(
             query_embedding=embedding,
             top_k=200,
@@ -281,8 +358,7 @@ Provide a strict 2-3 sentence summary."""
         lat_std = float(np.std(lats)) if len(lats) > 1 else 1.0
         lon_std = float(np.std(lons)) if len(lons) > 1 else 1.0
         
-        from .confidence import compute_confidence_radius
-        radius_km = compute_confidence_radius(lat_std, lon_std, median_lat)
+        radius_km = float(initial_result.get("confidence_radius_km", 0.0)) * 0.85
         
         initial_result["centroid_lat"] = median_lat
         initial_result["centroid_lon"] = median_lon

@@ -6,6 +6,7 @@ huggingface-hub
 
 # Vector DB
 chromadb
+faiss-cpu
 
 # ML utilities
 scikit-learn
@@ -24,3 +25,4 @@ tqdm
 openai
 python-dotenv
 geopy
+scipy

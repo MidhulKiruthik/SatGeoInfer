@@ -6,7 +6,7 @@ import time
 import logging
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Optional
+from typing import Optional, Union
 from functools import lru_cache
 
 from fastapi import APIRouter, UploadFile, File, Query, HTTPException, Request
@@ -16,9 +16,12 @@ from PIL import Image
 from ..models.response import (
     InferenceResponse,
     InsufficientConfidenceResponse,
+    OutsideIndiaResponse,
     ErrorResponse,
     SimilarityStats,
 )
+
+InferReturn = Union[InferenceResponse, InsufficientConfidenceResponse, OutsideIndiaResponse]
 
 router = APIRouter(prefix="/infer", tags=["inference"])
 
@@ -67,9 +70,9 @@ async def get_inference_stats():
 
 @router.post(
     "",
-    response_model=InferenceResponse,
+    response_model=Union[InferenceResponse, InsufficientConfidenceResponse, OutsideIndiaResponse],
     responses={
-        200: {"model": InferenceResponse},
+        200: {"model": Union[InferenceResponse, InsufficientConfidenceResponse, OutsideIndiaResponse]},
         400: {"model": ErrorResponse},
         500: {"model": ErrorResponse},
     },
@@ -79,7 +82,7 @@ async def infer(
     image: UploadFile = File(..., description="Satellite image to geolocate"),
     explain: bool = Query(False, description="Generate natural language explanation"),
     second_stage: bool = Query(False, description="Use second-stage clustering"),
-) -> InferenceResponse:
+) -> InferReturn:
     """Perform geolocation inference on a satellite image."""
     global request_count, request_times
     start_time = time.time()
@@ -112,6 +115,12 @@ async def infer(
                     candidates_retrieved=result.get("candidates_retrieved", 0)
                 )
 
+            if result.get("status") == "outside_india":
+                return OutsideIndiaResponse(
+                    message=result.get("message", "Image appears to be outside India coverage."),
+                    india_probability=result.get("india_probability", 0.0),
+                )
+
             sim_stats = result.get("similarity_stats")
             similarity_stats = None
             if sim_stats:
@@ -133,7 +142,12 @@ async def infer(
                 country_code=result.get("country_code"),
                 region=result.get("region"),
                 city=result.get("city"),
-                continent=result.get("continent")
+                continent=result.get("continent"),
+                terrain=result.get("terrain"),
+                terrain_confidence=result.get("terrain_confidence"),
+                coverage_warning=result.get("coverage_warning"),
+                coverage_cell=result.get("coverage_cell"),
+                coverage_count=result.get("coverage_count")
             )
 
         finally:
@@ -211,6 +225,11 @@ async def infer_batch(
                     message=result.get("message", "Insufficient candidates"),
                     candidates_retrieved=result.get("candidates_retrieved", 0)
                 ))
+            elif result.get("status") == "outside_india":
+                responses.append(OutsideIndiaResponse(
+                    message=result.get("message", "Image appears to be outside India coverage."),
+                    india_probability=result.get("india_probability", 0.0),
+                ))
             else:
                 sim_stats = result.get("similarity_stats")
                 similarity_stats = None
@@ -233,7 +252,12 @@ async def infer_batch(
                     country_code=result.get("country_code"),
                     region=result.get("region"),
                     city=result.get("city"),
-                    continent=result.get("continent")
+                    continent=result.get("continent"),
+                    terrain=result.get("terrain"),
+                    terrain_confidence=result.get("terrain_confidence"),
+                    coverage_warning=result.get("coverage_warning"),
+                    coverage_cell=result.get("coverage_cell"),
+                    coverage_count=result.get("coverage_count")
                 ))
 
         return responses

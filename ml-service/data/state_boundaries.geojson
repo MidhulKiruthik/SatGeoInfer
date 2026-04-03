@@ -1,0 +1,23 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "state": "DemoState"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [75.0, 20.0],
+            [80.0, 20.0],
+            [80.0, 25.0],
+            [75.0, 25.0],
+            [75.0, 20.0]
+          ]
+        ]
+      }
+    }
+  ]
+}

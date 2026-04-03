@@ -5,7 +5,7 @@
  */
 
 import axios, { AxiosError } from 'axios';
-import type { InferResponse, CoordinatesResponse } from '../types';
+import type { InferResponse, CoordinatesResponse, CoverageResponse, IndexStats } from '../types';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
@@ -53,7 +53,12 @@ export const inferLocation = async (file: File): Promise<CoordinatesResponse> =>
           countryCode: data.country_code,
           region: data.region,
           city: data.city,
-          continent: data.continent
+          continent: data.continent,
+          terrain: data.terrain,
+          terrainConfidence: data.terrain_confidence,
+          coverageWarning: data.coverage_warning,
+          coverageCell: data.coverage_cell,
+          coverageCount: data.coverage_count
         }
       };
     } else if (data.status === 'insufficient_confidence') {
@@ -61,6 +66,11 @@ export const inferLocation = async (file: File): Promise<CoordinatesResponse> =>
         success: false,
         message: data.message || 'Insufficient confidence',
         candidatesRetrieved: data.candidates_retrieved
+      };
+    } else if (data.status === 'outside_india') {
+      return {
+        success: false,
+        message: `Outside India coverage (probability ${(data.india_probability ?? 0).toFixed(2)})`
       };
     }
     
@@ -110,12 +120,24 @@ export const getHealthStatus = async (): Promise<{ healthy: boolean; indexSize: 
   }
 };
 
-export const getIndexStats = async (): Promise<{ collectionSize: number; collectionName: string } | null> => {
+export const getIndexStats = async (): Promise<IndexStats | null> => {
   try {
     const response = await apiClient.get('/index/stats');
     return {
       collectionSize: response.data.collection_size,
       collectionName: response.data.collection_name
+    };
+  } catch {
+    return null;
+  }
+};
+
+export const getCoverage = async (): Promise<CoverageResponse | null> => {
+  try {
+    const response = await apiClient.get('/coverage');
+    return {
+      total_images: response.data.total_images,
+      coverage_map: response.data.coverage_map || {}
     };
   } catch {
     return null;

@@ -14,7 +14,10 @@ html {
 
 body {
   font-family: 'Inter', system-ui, sans-serif;
-  background-color: #0a0a0a;
+  background:
+    radial-gradient(circle at top left, rgba(14, 165, 233, 0.18), transparent 30%),
+    radial-gradient(circle at bottom right, rgba(34, 197, 94, 0.12), transparent 28%),
+    linear-gradient(180deg, #08111f 0%, #0a0a0f 55%, #05070c 100%);
   color: #ffffff;
   min-height: 100vh;
   overflow-x: hidden;
@@ -40,7 +43,7 @@ body {
 
 @layer components {
   .glass-card {
-    @apply bg-white/5 backdrop-blur-lg border border-white/10 rounded-2xl;
+    @apply bg-white/5 backdrop-blur-lg border border-white/10 rounded-2xl shadow-xl shadow-black/20;
   }
   
   .gradient-button {
@@ -65,4 +68,9 @@ body {
 
 .animate-float {
   animation: float 6s ease-in-out infinite;
+}
+
+.grid-overlay {
+  background-image: linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px);
+  background-size: 48px 48px;
 }

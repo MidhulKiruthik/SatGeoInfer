@@ -13,6 +13,11 @@ export interface Coordinates {
   region?: string;
   city?: string;
   continent?: string;
+  terrain?: string;
+  terrainConfidence?: number;
+  coverageWarning?: boolean;
+  coverageCell?: string;
+  coverageCount?: number;
 }
 
 export interface CoordinatesResponse {
@@ -41,6 +46,22 @@ export interface InferResponse {
   region?: string;
   city?: string;
   continent?: string;
+  terrain?: string;
+  terrain_confidence?: number;
+  coverage_warning?: boolean;
+  coverage_cell?: string;
+  coverage_count?: number;
+  india_probability?: number;
+}
+
+export interface CoverageResponse {
+  total_images: number;
+  coverage_map: Record<string, number>;
+}
+
+export interface IndexStats {
+  collectionSize: number;
+  collectionName: string;
 }
 
 export interface SecondaryCluster {

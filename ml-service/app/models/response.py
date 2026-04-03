@@ -42,6 +42,11 @@ class InferenceResponse(BaseModel):
     region: Optional[str] = Field(None, description="State/region")
     city: Optional[str] = Field(None, description="City name")
     continent: Optional[str] = Field(None, description="Continent")
+    terrain: Optional[str] = Field(None, description="Predicted terrain class")
+    terrain_confidence: Optional[float] = Field(None, description="Terrain classifier confidence")
+    coverage_warning: Optional[bool] = Field(None, description="Coverage sparsity warning")
+    coverage_cell: Optional[str] = Field(None, description="Coverage grid cell key")
+    coverage_count: Optional[int] = Field(None, description="Images in predicted coverage cell")
 
 
 class InsufficientConfidenceResponse(BaseModel):
@@ -52,11 +57,19 @@ class InsufficientConfidenceResponse(BaseModel):
     candidates_retrieved: int = Field(..., description="Number of candidates retrieved")
 
 
+class OutsideIndiaResponse(BaseModel):
+    """Response when image is inferred to be outside India."""
+
+    status: str = Field(default="outside_india", description="Status of inference")
+    message: str = Field(default="Image appears to be outside India coverage.", description="Status message")
+    india_probability: float = Field(default=0.0, description="Estimated India probability")
+
+
 class IndexStatsResponse(BaseModel):
     """Index statistics response."""
 
     collection_size: int = Field(..., description="Number of embeddings in collection")
-    collection_name: str = Field(default="fmow_embeddings", description="Collection name")
+    collection_name: str = Field(default="india_satgeoinfer_index", description="Collection name")
 
 
 class BuildIndexResponse(BaseModel):

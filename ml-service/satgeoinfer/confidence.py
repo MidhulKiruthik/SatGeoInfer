@@ -1,8 +1,18 @@
-"""Confidence estimation with calibrated scoring for geographic inference."""
+"""Confidence estimation for geographic inference."""
 
 from typing import Optional
+import json
+from pathlib import Path
 import numpy as np
-from haversine import haversine
+
+
+def _haversine_km(point_a: tuple[float, float], point_b: tuple[float, float]) -> float:
+    lat1, lon1 = np.radians(point_a)
+    lat2, lon2 = np.radians(point_b)
+    dlat = lat2 - lat1
+    dlon = lon2 - lon1
+    a = np.sin(dlat / 2.0) ** 2 + np.cos(lat1) * np.cos(lat2) * np.sin(dlon / 2.0) ** 2
+    return float(2.0 * 6371.0 * np.arcsin(np.sqrt(a)))
 
 
 def compute_confidence_radius(
@@ -31,7 +41,7 @@ def compute_confidence_radius(
     for coord_rad in coords_rad:
         lat = coord_rad[0] * (180.0 / np.pi)
         lon = coord_rad[1] * (180.0 / np.pi)
-        dist = haversine(centroid_deg, (lat, lon))
+        dist = _haversine_km(centroid_deg, (lat, lon))
         distances.append(dist)
 
     if len(distances) > 0:
@@ -67,22 +77,22 @@ def _compute_skewness(data: np.ndarray) -> float:
     """Compute skewness of distribution."""
     if len(data) < 3:
         return 0.0
-    mean = np.mean(data)
-    std = np.std(data)
+    mean = float(np.mean(data))
+    std = float(np.std(data))
     if std == 0:
         return 0.0
-    return np.mean(((data - mean) / std) ** 3)
+    return float(np.mean(((data - mean) / std) ** 3))
 
 
 def _compute_kurtosis(data: np.ndarray) -> float:
     """Compute kurtosis of distribution."""
     if len(data) < 4:
         return 0.0
-    mean = np.mean(data)
-    std = np.std(data)
+    mean = float(np.mean(data))
+    std = float(np.std(data))
     if std == 0:
         return 0.0
-    return np.mean(((data - mean) / std) ** 4) - 3.0
+    return float(np.mean(((data - mean) / std) ** 4) - 3.0)
 
 
 def compute_calibrated_confidence_score(
@@ -133,6 +143,40 @@ def compute_calibrated_confidence_score(
     )
     
     return float(np.clip(final_score, 0.0, 1.0))
+
+
+def _calibrator_path() -> Path:
+    return Path(__file__).parent.parent / "data" / "confidence_calibrator.json"
+
+
+def load_isotonic_calibrator() -> Optional[dict]:
+    path = _calibrator_path()
+    if not path.exists():
+        return None
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        x = payload.get("x_thresholds", [])
+        y = payload.get("y_thresholds", [])
+        if not x or not y or len(x) != len(y) or len(x) < 3:
+            return None
+        if len(set(float(v) for v in x)) < 3:
+            return None
+        return {
+            "x": np.asarray(x, dtype=float),
+            "y": np.asarray(y, dtype=float),
+            "threshold_km": float(payload.get("threshold_km", 50.0)),
+        }
+    except Exception:
+        return None
+
+
+def apply_isotonic_calibration(raw_score: float, calibrator: Optional[dict]) -> float:
+    if calibrator is None:
+        return float(np.clip(raw_score, 0.0, 1.0))
+    x = calibrator["x"]
+    y = calibrator["y"]
+    calibrated = np.interp(float(raw_score), x, y)
+    return float(np.clip(calibrated, 0.0, 1.0))
 
 
 def classify_confidence(
@@ -230,12 +274,14 @@ def geographic_inference(candidates: list[dict]) -> Optional[dict]:
 
     similarity_stats = compute_similarity_stats(dominant_weights)
     
-    calibrated_score = compute_calibrated_confidence_score(
+    raw_score = compute_calibrated_confidence_score(
         radius=radius,
         cluster_size=len(dominant_coords_rad),
         similarity_stats=similarity_stats,
         total_candidates=len(candidates)
     )
+    isotonic = load_isotonic_calibrator()
+    calibrated_score = apply_isotonic_calibration(raw_score, isotonic)
     
     confidence = classify_confidence(
         radius,
@@ -261,6 +307,7 @@ def geographic_inference(candidates: list[dict]) -> Optional[dict]:
         "centroid_lon": float(centroid_lon),
         "confidence_radius_km": float(radius),
         "confidence_level": confidence,
+        "raw_confidence_score": raw_score,
         "confidence_score": calibrated_score,
         "cluster_size": int(len(dominant_coords_rad)),
         "total_candidates": int(len(candidates)),

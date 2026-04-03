@@ -1,0 +1,20 @@
+{
+  "date": "2026-04-03",
+  "split": "train",
+  "max_samples": 5000,
+  "india_only": true,
+  "use_tta": false,
+  "indexed": 998,
+  "scanned": 76863,
+  "skipped_non_india": 75865,
+  "failed": 0,
+  "faiss_index_sizes": {
+    "global": 998,
+    "urban": 43,
+    "rural_agri": 806,
+    "desert": 0,
+    "forest": 0,
+    "coastal": 149
+  },
+  "catalog_size": 998
+}

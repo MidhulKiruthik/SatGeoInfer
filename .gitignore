@@ -1,78 +1,77 @@
-# Dependencies
-node_modules
-.pnp
-.pnp.js
-
-# Build outputs
-dist
-build
-*.tsbuildinfo
-
-# Environment variables
-.env
-.env*.local
-
-# IDEs and editors
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
 .vscode/*
 !.vscode/settings.json
 !.vscode/tasks.json
 !.vscode/launch.json
 !.vscode/extensions.json
-.idea
 *.swp
 *.swo
 *~
-.DS_Store
 
 # Logs
-logs
+logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-lerna-debug.log*
 .pnpm-debug.log*
-
-# Turbo
-.turbo
-.nx
-
-# Better-T-Stack
-.alchemy
-
-# Testing
-coverage
-.nyc_output
-
-# Misc
-*.tgz
-.cache
-tmp
-temp
-
-# Virtual environments
-venv
-.venv
 
 # Python
 __pycache__/
-*.pyc
+*.py[cod]
 *.pyo
-*.egg-info/
+*.pyd
+.python-version
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+venv/
+.venv/
+env/
 
-# Data / Models
-checkpoints/
-chroma_index/
-data/
-
-# Node
+# Node / frontend
 node_modules/
-
-# Build
 .vite/
 dist/
+build/
+*.tsbuildinfo
 
-# Train data
-train_images/
-train_labels/
-chips/
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Temporary files
+.cache/
+tmp/
+temp/
+*.tmp
+
+# ML artifacts and local caches
+/data/
+checkpoints/
+chroma_index/
+ml-service/checkpoints/
+ml-service/faiss_indexes/
+ml-service/data/*
+
+# Keep small project metadata/results that are useful to ship
+!ml-service/data/geo_priors.json
+!ml-service/data/india_land_mask.geojson
+!ml-service/data/state_boundaries.geojson
+!ml-service/data/coverage_map.json
+!ml-service/data/confidence_calibrator.json
+!ml-service/data/india_classifier.json
+!ml-service/data/terrain_classifier.json
+!ml-service/data/index_build_report.json
+!ml-service/data/eval_test_india_baseline_strict.json
+!ml-service/data/eval_val_india_baseline_strict.json
+!ml-service/data/eval_test_india_notta.json
+!ml-service/data/eval_test_india_notta_cal.json
+!ml-service/data/eval_val_india_notta.json

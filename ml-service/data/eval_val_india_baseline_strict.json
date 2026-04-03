@@ -1,0 +1,82 @@
+{
+  "num_predictions": 139,
+  "mean_error_km": 651.9436796305697,
+  "median_error_km": 300.58533991995205,
+  "p75_error_km": 1163.0860795364792,
+  "p90_error_km": 1761.6921961666123,
+  "p95_error_km": 1914.861371993414,
+  "acc@25km": 0.23741007194244604,
+  "acc@50km": 0.2446043165467626,
+  "acc@100km": 0.34532374100719426,
+  "acc@200km": 0.38848920863309355,
+  "acc@500km": 0.5323741007194245,
+  "acc@1000km": 0.6906474820143885,
+  "confidence_accuracy": {
+    "acc@low": 0.34532374100719426
+  },
+  "confidence_distribution": {
+    "low": 139
+  },
+  "scene_metrics": {
+    "ground_transportation_station": {
+      "count": 8,
+      "mean_error_km": 929.948735544959,
+      "median_error_km": 1182.7518411939852
+    },
+    "wind_farm": {
+      "count": 65,
+      "mean_error_km": 396.4211477688764,
+      "median_error_km": 93.88660201620954
+    },
+    "flooded_road": {
+      "count": 9,
+      "mean_error_km": 1506.1764912885076,
+      "median_error_km": 1711.598133042164
+    },
+    "electric_substation": {
+      "count": 12,
+      "mean_error_km": 837.9439233211906,
+      "median_error_km": 729.5588353566586
+    },
+    "park": {
+      "count": 6,
+      "mean_error_km": 405.25337617468534,
+      "median_error_km": 16.16977209212684
+    }
+  },
+  "terrain_metrics": {
+    "urban": {
+      "count": 10,
+      "mean_error_km": 460.9236869914715,
+      "median_error_km": 359.6593545543873
+    },
+    "rural_agri": {
+      "count": 104,
+      "mean_error_km": 624.6457312246707,
+      "median_error_km": 296.006909793731
+    },
+    "coastal": {
+      "count": 25,
+      "mean_error_km": 841.9111420547487,
+      "median_error_km": 1140.6848106400225
+    }
+  },
+  "region_metrics": {
+    "Central India": {
+      "count": 122,
+      "mean_error_km": 622.5310542838763,
+      "median_error_km": 294.66908724968414
+    },
+    "West India": {
+      "count": 17,
+      "mean_error_km": 863.0225203538985,
+      "median_error_km": 912.0138837165283
+    }
+  },
+  "calibration": {
+    "ece_50km": 0.06396461571693456,
+    "ece_100km": 0.08121572062068666,
+    "brier_50km": 0.1744965399690845,
+    "brier_100km": 0.2060565551148626
+  }
+}

@@ -5,7 +5,7 @@ const stats = [
   { value: '20K+', label: 'Satellite Images Indexed', icon: '🛰️' },
   { value: '<2s', label: 'Average Response Time', icon: '⚡' },
   { value: '768D', label: 'Embedding Dimensions', icon: '🎯' },
-  { value: '95%', label: 'Retrieval Accuracy', icon: '✓' }
+  { value: 'Coverage', label: 'Coverage-aware routing', icon: '🗺️' }
 ];
 
 const StatsSection: React.FC = () => {
@@ -32,7 +32,7 @@ const StatsSection: React.FC = () => {
     if (isVisible) {
       const duration = 2000;
       const steps = 60;
-      const interval = duration / steps;
+          const interval = duration / steps;
       
       let step = 0;
       const timer = setInterval(() => {
@@ -46,10 +46,9 @@ const StatsSection: React.FC = () => {
             return Math.round(2 * easeOut * 10) / 10;
           } else if (stat.value.includes('D')) {
             return Math.round(768 * easeOut);
-          } else if (stat.value.includes('%')) {
-            return Math.round(95 * easeOut);
+          } else {
+            return Math.round(100 * easeOut);
           }
-          return 0;
         }));
         
         if (step >= steps) clearInterval(timer);
@@ -63,7 +62,7 @@ const StatsSection: React.FC = () => {
     if (stat.value.includes('K')) return `${counters[index]}K+`;
     if (stat.value.includes('s')) return `<${counters[index].toFixed(1)}s`;
     if (stat.value.includes('D')) return `${counters[index]}D`;
-    if (stat.value.includes('%')) return `${counters[index]}%`;
+    if (stat.value === 'Coverage') return 'Adaptive';
     return stat.value;
   };
 
